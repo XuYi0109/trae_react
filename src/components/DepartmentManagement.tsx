@@ -42,6 +42,8 @@ const initialEmployees: Employee[] = [
   { id: 8, name: '郑十', position: '市场专员', email: 'zhengshi@company.com', phone: '13800138008', department: '市场部', joinDate: '2022-07-01', status: 'inactive' },
 ];
 
+const ITEMS_PER_PAGE = 5;
+
 export default function DepartmentManagement() {
   const [departments, setDepartments] = useState<Department[]>(initialDepartments);
   const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
@@ -51,8 +53,8 @@ export default function DepartmentManagement() {
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState<'add' | 'edit'>('add');
   const [currentItem, setCurrentItem] = useState<Employee | Department | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
 
-  // 过滤员工
   const filteredEmployees = employees.filter(emp => {
     const matchesDepartment = selectedDepartment === 'all' || emp.department === selectedDepartment;
     const matchesSearch = emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -60,6 +62,10 @@ export default function DepartmentManagement() {
                          emp.email.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesDepartment && matchesSearch;
   });
+
+  const totalPages = Math.ceil(filteredEmployees.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const paginatedEmployees = filteredEmployees.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   // 打开添加模态框
   const openAddModal = () => {
@@ -215,7 +221,7 @@ export default function DepartmentManagement() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredEmployees.map(emp => (
+                  {paginatedEmployees.map(emp => (
                     <tr key={emp.id}>
                       <td>{emp.name}</td>
                       <td>{emp.position}</td>
@@ -242,6 +248,41 @@ export default function DepartmentManagement() {
                 </tbody>
               </table>
             </div>
+            {totalPages > 1 && (
+              <div className="pagination">
+                <button 
+                  className="pagination-btn" 
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(1)}
+                >
+                  首页
+                </button>
+                <button 
+                  className="pagination-btn" 
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(prev => prev - 1)}
+                >
+                  上一页
+                </button>
+                <span className="pagination-info">
+                  第 {currentPage} 页 / 共 {totalPages} 页 (共 {filteredEmployees.length} 条记录)
+                </span>
+                <button 
+                  className="pagination-btn" 
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage(prev => prev + 1)}
+                >
+                  下一页
+                </button>
+                <button 
+                  className="pagination-btn" 
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage(totalPages)}
+                >
+                  末页
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
