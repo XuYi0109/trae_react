@@ -42,7 +42,12 @@ const initialEmployees: Employee[] = [
   { id: 8, name: '郑十', position: '市场专员', email: 'zhengshi@company.com', phone: '13800138008', department: '市场部', joinDate: '2022-07-01', status: 'inactive' },
 ];
 
-export default function DepartmentManagement() {
+interface DepartmentManagementProps {
+  adminName: string;
+  onLogout: () => void;
+}
+
+export default function DepartmentManagement({ adminName, onLogout }: DepartmentManagementProps) {
   const [departments, setDepartments] = useState<Department[]>(initialDepartments);
   const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
   const [activeTab, setActiveTab] = useState<'departments' | 'employees'>('departments');
@@ -51,6 +56,10 @@ export default function DepartmentManagement() {
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState<'add' | 'edit'>('add');
   const [currentItem, setCurrentItem] = useState<Employee | Department | null>(null);
+  
+  // 分页状态
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 5;
 
   // 过滤员工
   const filteredEmployees = employees.filter(emp => {
@@ -60,6 +69,27 @@ export default function DepartmentManagement() {
                          emp.email.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesDepartment && matchesSearch;
   });
+
+  // 分页计算
+  const totalPages = Math.ceil(filteredEmployees.length / pageSize);
+  const startIndex = (currentPage - 1) * pageSize;
+  const paginatedEmployees = filteredEmployees.slice(startIndex, startIndex + pageSize);
+
+  // 页码变化处理
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  // 当过滤条件变化时重置到第一页
+  const handleFilterChange = (value: string) => {
+    setSelectedDepartment(value);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  };
 
   // 打开添加模态框
   const openAddModal = () => {
@@ -110,7 +140,13 @@ export default function DepartmentManagement() {
   return (
     <div className="department-management">
       <header className="header">
-        <h1>部门人员管理系统</h1>
+        <div className="header-top">
+          <h1>部门人员管理系统</h1>
+          <div className="admin-info">
+            <span className="admin-badge">👤 管理员: {adminName}</span>
+            <button className="btn-logout" onClick={onLogout}>退出登录</button>
+          </div>
+        </div>
         <div className="header-stats">
           <div className="stat-card">
             <span className="stat-value">{departments.length}</span>
@@ -178,9 +214,9 @@ export default function DepartmentManagement() {
           <div className="employee-section">
             <div className="toolbar">
               <div className="filter-group">
-                <select 
-                  value={selectedDepartment} 
-                  onChange={(e) => setSelectedDepartment(e.target.value)}
+                <select
+                  value={selectedDepartment}
+                  onChange={(e) => handleFilterChange(e.target.value)}
                   className="select"
                 >
                   <option value="all">全部部门</option>
@@ -192,7 +228,7 @@ export default function DepartmentManagement() {
                   type="text"
                   placeholder="搜索姓名、职位或邮箱..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="search-input"
                 />
               </div>
@@ -215,7 +251,7 @@ export default function DepartmentManagement() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredEmployees.map(emp => (
+                  {paginatedEmployees.map(emp => (
                     <tr key={emp.id}>
                       <td>{emp.name}</td>
                       <td>{emp.position}</td>
@@ -242,6 +278,39 @@ export default function DepartmentManagement() {
                 </tbody>
               </table>
             </div>
+            {/* 分页控件 */}
+            {filteredEmployees.length > 0 && (
+              <div className="pagination">
+                <div className="pagination-info">
+                  共 {filteredEmployees.length} 条记录，第 {currentPage} / {totalPages} 页
+                </div>
+                <div className="pagination-controls">
+                  <button
+                    className="btn-page"
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage === 1}
+                  >
+                    上一页
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                    <button
+                      key={page}
+                      className={`btn-page ${page === currentPage ? 'active' : ''}`}
+                      onClick={() => handlePageChange(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    className="btn-page"
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                  >
+                    下一页
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
